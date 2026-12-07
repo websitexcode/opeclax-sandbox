@@ -36,9 +36,13 @@ pnpm dev
 
 Use the environment variables required by the application. Database migrations are managed with Drizzle.
 
+## Repository content status
+
+The current GitHub branch contains deployment documentation and infrastructure templates. The original application source archive (`code.zip`) has not yet been committed to this repository. The Docker build therefore cannot run from a fresh `git clone` until the extracted application source (including `package.json`, `pnpm-lock.yaml`, `Dockerfile`, `client/`, and `server/`) is added.
+
 ## Production deployment
 
-See [DEPLOY-VPS.md](DEPLOY-VPS.md) for the full procedure. The deployment bundle expects an Ubuntu 22.04/24.04 VPS, a DNS A record for your domain, and valid credentials for the Manus services used by the current authentication/storage integrations.
+See [DEPLOY-VPS.md](DEPLOY-VPS.md) for the full procedure. The deployment guide expects an Ubuntu 22.04/24.04 VPS, a DNS A record for your domain, the application source tree, and valid credentials for the Manus services used by the current authentication/storage integrations.
 
 **Important:** A successful container start and `/api/health` response do not prove that OAuth, external storage, or every product integration is configured. Review [Known integrations and limitations](docs/KNOWN-LIMITATIONS.md).
 
