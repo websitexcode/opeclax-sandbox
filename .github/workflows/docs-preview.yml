@@ -80,7 +80,7 @@ jobs:
                   if not target.is_file():
                       errors.append(f"{page}: unresolved local link {value}")
           if errors:
-              print("\\n".join(errors))
+              print("\n".join(errors))
               sys.exit(1)
           print(f"PASS: {len(pages)} HTML pages and all local links validated.")
           PY
