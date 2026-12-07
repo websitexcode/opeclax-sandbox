@@ -1,15 +1,19 @@
-name: GitHub Docs Preview
+name: Sanddesk Docs Preview
 
 on:
   push:
     branches:
-      - feat/docs-index-page
+      - feat/sanddesk-docs-portal-v2
     paths:
       - "pages/github/docs/**"
+      - "scripts/build-docs-source-index.py"
+      - "code.zip"
       - ".github/workflows/docs-preview.yml"
   pull_request:
     paths:
       - "pages/github/docs/**"
+      - "scripts/build-docs-source-index.py"
+      - "code.zip"
       - ".github/workflows/docs-preview.yml"
   workflow_dispatch:
 
@@ -17,70 +21,79 @@ permissions:
   contents: read
 
 concurrency:
-  group: github-docs-preview-${{ github.ref }}
+  group: sanddesk-docs-preview-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  validate-docs:
-    name: Validate static docs
+  build-preview:
+    name: Validate and build documentation preview
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Validate HTML and local links
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit source archive and generate inventory
+        run: python scripts/build-docs-source-index.py
+
+      - name: Validate HTML pages and local links
         shell: bash
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
           from urllib.parse import urlsplit
           import sys
 
-          docs_dir = Path("pages/github/docs")
-          pages = sorted(docs_dir.glob("*.html"))
-          if not pages:
-              raise SystemExit("ERROR: no HTML documentation pages found")
+          docs = Path("pages/github/docs")
+          pages = sorted(docs.glob("*.html"))
+          if len(pages) < 8:
+              raise SystemExit(f"Expected at least 8 docs pages, found {len(pages)}")
 
-          class LinkParser(HTMLParser):
+          class Parser(HTMLParser):
               def __init__(self):
                   super().__init__()
-                  self.hrefs = []
+                  self.links = []
               def handle_starttag(self, tag, attrs):
                   for key, value in attrs:
-                      if key.lower() == "href" and value:
-                          self.hrefs.append(value.strip())
+                      if key.lower() in {"href", "src"} and value:
+                          self.links.append(value.strip())
 
           errors = []
           for page in pages:
-              source = page.read_text(encoding="utf-8")
-              parser = LinkParser()
-              parser.feed(source)
+              raw = page.read_text(encoding="utf-8")
+              parser = Parser()
+              parser.feed(raw)
               parser.close()
-              if "<!doctype html>" not in source.lower():
-                  errors.append(f"{page.as_posix()}: missing HTML5 doctype")
-              for href in parser.hrefs:
-                  parsed = urlsplit(href)
-                  if parsed.scheme or href.startswith("//") or not parsed.path:
+              if "<!doctype html>" not in raw.lower():
+                  errors.append(f"{page}: missing HTML5 doctype")
+              for value in parser.links:
+                  parsed = urlsplit(value)
+                  if parsed.scheme or value.startswith("//") or not parsed.path:
                       continue
                   target = (page.parent / parsed.path).resolve()
                   if not target.is_file():
-                      errors.append(f"{page.as_posix()}: missing local target '{href}'")
-
+                      errors.append(f"{page}: unresolved local link {value}")
           if errors:
-              print("\\n".join(errors))
+              print("\n".join(errors))
               sys.exit(1)
-          print(f"PASS: validated {len(pages)} HTML pages and all local links.")
+          print(f"PASS: {len(pages)} HTML pages and all local links validated.")
           PY
 
-      - name: Build preview archive
-        shell: bash
+      - name: Assemble static preview
         run: |
-          test -s pages/github/docs/index.html
+          rm -rf dist
           mkdir -p dist
           cp -R pages/github/docs/. dist/
           test -s dist/index.html
+          test -s dist/source-inventory.md || cp scripts/build-docs-source-index.py dist/source-inventory-generator.py
           zip -qr sanddesk-github-docs-preview.zip dist
+          echo "Preview files:"
+          find dist -maxdepth 2 -type f | sort
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
