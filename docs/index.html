@@ -1,77 +1,15 @@
 <!doctype html>
 <html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07080c">
-  <meta name="description" content="Opeclax Sandbox — Sanddesk OS với OpenClaw Terminal, File Explorer và Google Assistant mô phỏng.">
-  <title>Opeclax Sandbox · Sanddesk OS</title>
-  <style>
-    :root { color-scheme: dark; --bg:#07080c; --panel:#11131a; --panel-2:#171923; --line:#282c3c; --text:#f5f6fb; --muted:#9da2b5; --accent:#8ea2ff; --accent-2:#b782ff; }
-    * { box-sizing:border-box; }
-    html { scroll-behavior:smooth; }
-    body { margin:0; min-width:320px; background: radial-gradient(circle at 80% -10%, #252354 0, transparent 34rem), var(--bg); color:var(--text); font:16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    a { color:inherit; text-decoration:none; }
-    .wrap { width:min(1120px, calc(100% - 36px)); margin:auto; }
-    header { position:sticky; top:0; z-index:5; border-bottom:1px solid rgba(255,255,255,.08); background:rgba(7,8,12,.78); backdrop-filter:blur(18px); }
-    nav { display:flex; align-items:center; justify-content:space-between; min-height:68px; gap:20px; }
-    .brand { display:flex; align-items:center; gap:11px; font-weight:750; letter-spacing:-.03em; }
-    .brand-mark { display:grid; place-items:center; width:35px; height:35px; border:1px solid #6876cd; border-radius:11px; background:linear-gradient(145deg,#596bea,#a66dff); box-shadow:0 8px 24px #596bea55; font-size:17px; }
-    .nav-links { display:flex; align-items:center; gap:20px; color:var(--muted); font-size:13px; }
-    .nav-links a:hover { color:#fff; }
-    .hero { display:grid; grid-template-columns:1.1fr .9fr; align-items:center; gap:70px; min-height:600px; padding:90px 0 80px; }
-    .eyebrow { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border:1px solid #414870; border-radius:999px; background:#15182a; color:#b8c1ff; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
-    .dot { width:7px; height:7px; border-radius:50%; background:#5be08e; box-shadow:0 0 12px #5be08e; }
-    h1 { max-width:700px; margin:20px 0 18px; font-size:clamp(42px,7vw,78px); line-height:.98; letter-spacing:-.075em; }
-    .gradient { background:linear-gradient(105deg,#fff 15%,#9ba8ff 58%,#c08dff); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    .lead { max-width:600px; margin:0; color:#adb2c3; font-size:18px; }
-    .actions { display:flex; flex-wrap:wrap; gap:11px; margin-top:28px; }
-    .button { display:inline-flex; align-items:center; justify-content:center; min-height:43px; padding:0 16px; border:1px solid var(--line); border-radius:11px; background:#181b27; color:#eef0ff; font-size:13px; font-weight:700; transition:transform .18s,border-color .18s,background .18s; }
-    .button:hover { transform:translateY(-2px); border-color:#6675ca; background:#222640; }
-    .button.primary { border-color:#8494ff; background:linear-gradient(135deg,#6374e9,#965fe0); box-shadow:0 12px 30px #6876d433; }
-    .window { overflow:hidden; border:1px solid #343950; border-radius:18px; background:#0c0e14; box-shadow:0 30px 80px #0009, 0 0 0 1px #ffffff08; transform:rotate(1.2deg); }
-    .window-bar { display:flex; align-items:center; gap:7px; height:42px; padding:0 15px; border-bottom:1px solid #25293a; background:#151823; }
-    .window-bar i { width:9px; height:9px; border-radius:50%; background:#ed667a; }.window-bar i:nth-child(2){background:#edbd5c}.window-bar i:nth-child(3){background:#5bc97e}.window-title { margin-left:8px; color:#9ba1b5; font-size:11px; }
-    pre { overflow:auto; margin:0; padding:22px; color:#c5cbff; font:13px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace; }
-    .prompt { color:#63df92; }.command { color:#fff; }.comment { color:#737b99; }
-    section { padding:70px 0; }.section-title { margin:0 0 10px; font-size:clamp(28px,4vw,42px); letter-spacing:-.05em; }.section-lead { max-width:620px; margin:0 0 30px; color:var(--muted); }
-    .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }.card { padding:22px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg,#151823,#0e1016); }.icon { display:grid; place-items:center; width:38px; height:38px; margin-bottom:15px; border-radius:11px; background:#252b4c; color:#b9c2ff; font-size:19px; }.card h3 { margin:0 0 7px; font-size:17px; }.card p { margin:0; color:var(--muted); font-size:13px; }
-    .note { display:flex; align-items:flex-start; gap:12px; padding:18px 20px; border:1px solid #394265; border-radius:14px; background:#151a31; color:#bfc8f6; font-size:13px; }.note strong { color:#fff; }
-    footer { padding:30px 0 45px; border-top:1px solid rgba(255,255,255,.08); color:#7e8498; font-size:12px; }.footer-row { display:flex; justify-content:space-between; gap:15px; }
-    @media (max-width:780px) { .nav-links a:not(:last-child) { display:none; }.hero { grid-template-columns:1fr; gap:38px; min-height:auto; padding:70px 0 55px; }.window { transform:none; }.cards { grid-template-columns:1fr; } section { padding:50px 0; } }
-    @media (max-width:420px) { .wrap { width:min(100% - 24px,1120px); }.brand { font-size:14px; }.nav-links { gap:8px; }.hero { padding-top:48px; } h1 { font-size:46px; }.lead { font-size:16px; }.button { flex:1; }.footer-row { flex-direction:column; } }
-  </style>
-</head>
-<body>
-  <header>
-    <nav class="wrap">
-      <a class="brand" href="#top"><span class="brand-mark">⌁</span><span>Opeclax Sandbox</span></a>
-      <div class="nav-links"><a href="#features">Tính năng</a><a href="#about">Giới thiệu</a><a href="https://github.com/zskbot/opeclax-sandbox">GitHub ↗</a></div>
-    </nav>
-  </header>
-  <main id="top">
-    <div class="wrap hero">
-      <div>
-        <span class="eyebrow"><span class="dot"></span> Sanddesk OS · mock environment</span>
-        <h1>Một sandbox nhỏ cho <span class="gradient">ý tưởng lớn.</span></h1>
-        <p class="lead">Opeclax Sandbox là desktop mô phỏng trên trình duyệt với OpenClaw Terminal, File Explorer và trợ lý tìm kiếm Google an toàn.</p>
-        <div class="actions"><a class="button primary" href="https://sanddesk-46xcvxjc.manus.space">Mở Sanddesk OS ↗</a><a class="button" href="https://github.com/zskbot/opeclax-sandbox">Xem mã nguồn</a></div>
-      </div>
-      <div class="window" aria-label="Terminal preview"><div class="window-bar"><i></i><i></i><i></i><span class="window-title">OpenClaw Sandbox</span></div><pre><span class="prompt">[opeclax] sandbox $</span> <span class="command">neofetch</span>
-
-   ____             opeclax sandbox
-  / __ \            OS: OpenClaw Linux
- | |  | |           Shell: bash
- | |__| |           Node: openclaw
-  \____/            Status: ready
-
-<span class="prompt">[opeclax] sandbox $</span> <span class="command">ls</span>
-Desktop  Downloads  sanddesk  workspace
-<span class="prompt">[opeclax] sandbox $</span> <span class="comment">_</span></pre></div>
-    </div>
-    <section id="features"><div class="wrap"><h2 class="section-title">Các công cụ trong một desktop.</h2><p class="section-lead">Giao diện tối, phản hồi nhanh và chạy tốt trên điện thoại, tablet lẫn desktop.</p><div class="cards"><article class="card"><div class="icon">&gt;_</div><h3>OpenClaw Terminal</h3><p>Terminal tương tác với prompt [opeclax] sandbox $, mock command và filesystem an toàn.</p></article><article class="card"><div class="icon">□</div><h3>File Explorer</h3><p>Quản lý file và thư mục mô phỏng. Trạng thái được đồng bộ trực tiếp với Terminal.</p></article><article class="card"><div class="icon">✦</div><h3>Google Assistant</h3><p>Tìm kiếm mô phỏng, tóm tắt, đọc nội dung và lưu lịch sử cục bộ với export/import JSON.</p></article></div></div></section>
-    <section id="about"><div class="wrap"><div class="note"><span>ⓘ</span><div><strong>Chế độ an toàn:</strong> dự án hiện mô phỏng output trong trình duyệt; không tự cài package, chạy Docker hay sửa file thật.</div></div></div></section>
-  </main>
-  <footer><div class="wrap footer-row"><span>© 2026 Opeclax Sandbox · Sanddesk OS</span><span>Built for curious workflows.</span></div></footer>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="theme-color" content="#050505" />
+    <title>Sanddesk Desktop</title>
+    <script type="module" crossorigin src="/assets/index-B0GRn-Mc.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BfC4thfl.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/api/platform/config.js"></script>
+  </body>
 </html>
