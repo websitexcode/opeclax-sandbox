@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/sanddesk-docs-portal-v2
+      - staging/docs-preview
     paths:
       - "pages/github/docs/**"
       - "scripts/build-docs-source-index.py"
@@ -79,7 +80,7 @@ jobs:
                   if not target.is_file():
                       errors.append(f"{page}: unresolved local link {value}")
           if errors:
-              print("\n".join(errors))
+              print("\\n".join(errors))
               sys.exit(1)
           print(f"PASS: {len(pages)} HTML pages and all local links validated.")
           PY
