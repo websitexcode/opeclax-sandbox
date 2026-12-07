@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/sanddesk-docs-portal-v2
+      - staging/docs-preview
     paths:
       - "pages/github/docs/**"
       - "scripts/build-docs-source-index.py"
