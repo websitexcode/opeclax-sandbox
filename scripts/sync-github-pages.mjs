@@ -9,6 +9,8 @@ const outputDir = path.join(projectRoot, "dist", "public");
 const pagesDir = path.join(projectRoot, "docs");
 const checkOnly = process.argv.includes("--check");
 const skipBuild = process.argv.includes("--no-build");
+const replaceIndex = process.argv.includes("--replace-index");
+const preserveLanding = !replaceIndex;
 
 async function listFiles(directory, prefix = "") {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -33,11 +35,14 @@ async function sameFile(left, right) {
 }
 
 async function compareDirectories(source, destination) {
-  const sourceFiles = await listFiles(source);
-  const destinationFiles = (await listFiles(destination).catch(() => [])).filter((relative) => relative !== ".nojekyll");
+  const sourceFiles = (await listFiles(source)).filter((relative) => !(preserveLanding && relative === "index.html"));
+  const destinationFiles = (await listFiles(destination).catch(() => [])).filter((relative) => relative !== ".nojekyll" && !(preserveLanding && relative === "index.html"));
   const sourceSet = new Set(sourceFiles);
-  const destinationSet = new Set(destinationFiles);
   const changed = [];
+
+  if (preserveLanding) {
+    try { await stat(path.join(destination, "index.html")); } catch { changed.push("missing: index.html"); }
+  }
 
   for (const relative of sourceFiles) {
     if (!(await sameFile(path.join(source, relative), path.join(destination, relative)))) changed.push(`updated: ${relative}`);
@@ -70,9 +75,13 @@ if (checkOnly) {
   process.exit(0);
 }
 
+const landingFile = path.join(pagesDir, "index.html");
+const existingLanding = preserveLanding ? await readFile(landingFile).catch(() => null) : null;
 await rm(pagesDir, { recursive: true, force: true });
 await mkdir(pagesDir, { recursive: true });
 await cp(outputDir, pagesDir, { recursive: true });
+if (existingLanding) await writeFile(landingFile, existingLanding);
 await writeFile(path.join(pagesDir, ".nojekyll"), "", "utf8");
 console.log(`[pages] Synchronized ${outputDir} -> ${pagesDir}`);
+if (existingLanding) console.log("[pages] Preserved custom docs/index.html landing page.");
 console.log("[pages] Review the generated files, then commit and push them to main.");
