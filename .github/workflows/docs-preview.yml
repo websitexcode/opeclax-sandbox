@@ -25,7 +25,7 @@ jobs:
     name: Validate static docs
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Validate HTML and local links
@@ -34,48 +34,53 @@ jobs:
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
+          from urllib.parse import urlsplit
           import sys
-          
-          root = Path("pages/github/docs").resolve()
-          pages = sorted(root.glob("*.html"))
+
+          docs_dir = Path("pages/github/docs")
+          pages = sorted(docs_dir.glob("*.html"))
           if not pages:
-              raise SystemExit("No documentation HTML pages found")
-          
-          class Links(HTMLParser):
+              raise SystemExit("ERROR: no HTML documentation pages found")
+
+          class LinkParser(HTMLParser):
               def __init__(self):
                   super().__init__()
                   self.hrefs = []
               def handle_starttag(self, tag, attrs):
                   for key, value in attrs:
-                      if key == "href" and value:
-                          self.hrefs.append(value)
-          
+                      if key.lower() == "href" and value:
+                          self.hrefs.append(value.strip())
+
           errors = []
           for page in pages:
-              parser = Links()
-              parser.feed(page.read_text(encoding="utf-8"))
-              if "<!doctype html>" not in page.read_text(encoding="utf-8").lower():
-                  errors.append(f"{page}: missing HTML5 doctype")
+              source = page.read_text(encoding="utf-8")
+              parser = LinkParser()
+              parser.feed(source)
+              parser.close()
+              if "<!doctype html>" not in source.lower():
+                  errors.append(f"{page.as_posix()}: missing HTML5 doctype")
               for href in parser.hrefs:
-                  if href.startswith(("#", "https://", "http://", "mailto:", "tel:", "//")):
+                  parsed = urlsplit(href)
+                  if parsed.scheme or href.startswith("//") or not parsed.path:
                       continue
-                  target = (page.parent / href.split("#", 1)[0].split("?", 1)[0]).resolve()
-                  if not target.exists():
-                      errors.append(f"{page.relative_to(Path.cwd())}: broken link {href}")
-          
+                  target = (page.parent / parsed.path).resolve()
+                  if not target.is_file():
+                      errors.append(f"{page.as_posix()}: missing local target '{href}'")
+
           if errors:
               print("\\n".join(errors))
               sys.exit(1)
-          print(f"Validated {len(pages)} HTML documentation pages and their local links.")
+          print(f"PASS: validated {len(pages)} HTML pages and all local links.")
           PY
 
-      - name: Package GitHub Docs preview
+      - name: Build preview archive
+        shell: bash
         run: |
+          test -s pages/github/docs/index.html
           mkdir -p dist
           cp -R pages/github/docs/. dist/
           test -s dist/index.html
-          cd dist
-          zip -qr ../sanddesk-github-docs-preview.zip .
+          zip -qr sanddesk-github-docs-preview.zip dist
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
