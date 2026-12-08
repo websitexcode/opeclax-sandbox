@@ -11,11 +11,6 @@ on:
         required: true
         type: string
         default: 6b101d87251990a3252fc0b6f6abac71c1620921a3526ec03678bd10ca3c4a04
-      deploy_preview:
-        description: Deploy to Cloudflare Pages Preview only after verification succeeds
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -100,8 +95,10 @@ jobs:
   deploy-preview:
     name: Deploy verified artifact to Cloudflare Pages Preview
     needs: verify
-    if: ${{ inputs.deploy_preview == true }}
+    if: ${{ needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     environment:
       name: cloudflare-preview
       url: https://opeclax-cloud-sandbox-preview.pages.dev
@@ -113,8 +110,13 @@ jobs:
           path: dist/public
 
       - name: Deploy Preview only
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: f9b95733a2be8ca3c74ae17151cd4e30
           command: pages deploy dist/public --project-name=opeclax-cloud-sandbox-preview --branch=feat/cloud-sandbox-preview
+
+      - name: Skip deployment when token is not configured
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo "Verification passed. Configure CLOUDFLARE_API_TOKEN in this repository to enable Preview deployment.";
