@@ -1,0 +1,119 @@
+name: OPECLAX Cloud Sandbox - upstream CI
+
+on:
+  push:
+    branches:
+      - ci/cloud-sandbox-orchestrator
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact zskbot/opeclax-sandbox PR #19 commit to verify
+        required: true
+        type: string
+        default: 6b101d87251990a3252fc0b6f6abac71c1620921a3526ec03678bd10ca3c4a04
+      deploy_preview:
+        description: Deploy to Cloudflare Pages Preview only after verification succeeds
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opeclax-cloud-sandbox-upstream-ci
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify upstream PR #19 source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate exact source commit
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha || '6b101d87251990a3252fc0b6f6abac71c1620921a3526ec03678bd10ca3c4a04' }}
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40,64}$ ]]; then
+            echo "::error::source_sha must be a full Git commit SHA"
+            exit 1
+          fi
+          echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
+
+      - name: Checkout exact upstream PR commit
+        uses: actions/checkout@v4
+        with:
+          repository: zskbot/opeclax-sandbox
+          ref: ${{ inputs.source_sha || '6b101d87251990a3252fc0b6f6abac71c1620921a3526ec03678bd10ca3c4a04' }}
+          path: source
+          persist-credentials: false
+
+      - name: Confirm checked out commit
+        working-directory: source
+        run: |
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          echo "Expected: $SOURCE_SHA"
+          echo "Actual:   $ACTUAL_SHA"
+          test "$ACTUAL_SHA" = "$SOURCE_SHA"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+
+      - name: Install locked dependencies
+        working-directory: source
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        working-directory: source
+        run: pnpm run check
+
+      - name: Run tests
+        working-directory: source
+        run: pnpm run test
+
+      - name: Build static Preview
+        working-directory: source
+        run: pnpm run build:static
+
+      - name: Verify build output
+        working-directory: source
+        run: test -s dist/public/index.html
+
+      - name: Upload verified Preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opeclax-cloud-sandbox-preview-${{ env.SOURCE_SHA }}
+          path: source/dist/public/
+          if-no-files-found: error
+          retention-days: 2
+
+  deploy-preview:
+    name: Deploy verified artifact to Cloudflare Pages Preview
+    needs: verify
+    if: ${{ inputs.deploy_preview == true }}
+    runs-on: ubuntu-latest
+    environment:
+      name: cloudflare-preview
+      url: https://opeclax-cloud-sandbox-preview.pages.dev
+    steps:
+      - name: Download verified artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: opeclax-cloud-sandbox-preview-${{ inputs.source_sha || '6b101d87251990a3252fc0b6f6abac71c1620921a3526ec03678bd10ca3c4a04' }}
+          path: dist/public
+
+      - name: Deploy Preview only
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: f9b95733a2be8ca3c74ae17151cd4e30
+          command: pages deploy dist/public --project-name=opeclax-cloud-sandbox-preview --branch=feat/cloud-sandbox-preview
