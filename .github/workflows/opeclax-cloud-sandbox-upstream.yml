@@ -40,24 +40,22 @@ jobs:
           fi
           echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
 
-      - name: Checkout upstream preview branch
-        uses: actions/checkout@v4
-        with:
-          repository: zskbot/opeclax-sandbox
-          ref: feat/cloud-sandbox-preview
-          path: source
-          persist-credentials: false
-
-      - name: Confirm exact PR commit
-        working-directory: source
+      - name: Download exact upstream commit archive
+        shell: bash
         run: |
-          ACTUAL_SHA="$(git rev-parse HEAD)"
-          echo "Expected: $SOURCE_SHA"
-          echo "Actual:   $ACTUAL_SHA"
-          if [[ "$ACTUAL_SHA" != "$SOURCE_SHA" ]]; then
-            echo "::error::Upstream preview branch moved. Refusing to test or deploy a different commit."
-            exit 1
-          fi
+          mkdir -p source
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/zskbot/opeclax-sandbox/tar.gz/$SOURCE_SHA" \
+            --output /tmp/opeclax-upstream.tar.gz
+          tar -xzf /tmp/opeclax-upstream.tar.gz --strip-components=1 -C source
+          test -s source/package.json
+          test -s source/pnpm-lock.yaml
+
+      - name: Record verified source identity
+        run: |
+          echo "Repository: zskbot/opeclax-sandbox"
+          echo "PR: #19"
+          echo "Commit: $SOURCE_SHA"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
