@@ -1,5 +1,6 @@
 name: OPECLAX Cloud Sandbox - upstream CI
 # Re-run after Preview deployment secret setup.
+# Trigger validation after the repository secret was refreshed.
 
 on:
   push:
