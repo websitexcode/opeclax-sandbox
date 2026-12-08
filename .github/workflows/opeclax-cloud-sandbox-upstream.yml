@@ -12,7 +12,7 @@ on:
         description: Exact zskbot/opeclax-sandbox PR #23 commit to verify
         required: true
         type: string
-        default: b3faa874250697257d9bb6a0943f2d5c4b53205ed763cd144203f8b9e338af09
+        default: d5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641
 
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
       - name: Validate exact source commit
         shell: bash
         env:
-          SOURCE_SHA: ${{ inputs.source_sha || 'b3faa874250697257d9bb6a0943f2d5c4b53205ed763cd144203f8b9e338af09' }}
+          SOURCE_SHA: ${{ inputs.source_sha || 'd5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641' }}
         run: |
           if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40,64}$ ]]; then
             echo "::error::source_sha must be a full Git commit SHA"
@@ -108,7 +108,7 @@ jobs:
       - name: Download verified artifact
         uses: actions/download-artifact@v4
         with:
-          name: opeclax-cloud-sandbox-preview-${{ inputs.source_sha || 'b3faa874250697257d9bb6a0943f2d5c4b53205ed763cd144203f8b9e338af09' }}
+          name: opeclax-cloud-sandbox-preview-${{ inputs.source_sha || 'd5ef4e9d47da94e9883cd851e70266d06c0fbcc0517ca2d43361588077e4c641' }}
           path: dist/public
 
       - name: Deploy Preview only
