@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: Exact zskbot/opeclax-sandbox PR #22 commit to verify
+        description: Exact zskbot/opeclax-sandbox PR #23 commit to verify
         required: true
         type: string
-        default: 21d3e71c64402bcaf3713517f094f4d10acf9c02df4c76ee0d849904c132f275
+        default: b3faa874250697257d9bb6a0943f2d5c4b53205ed763cd144203f8b9e338af09
 
 permissions:
   contents: read
@@ -23,13 +23,13 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify upstream PR #22 source
+    name: Verify upstream PR #23 source
     runs-on: ubuntu-latest
     steps:
       - name: Validate exact source commit
         shell: bash
         env:
-          SOURCE_SHA: ${{ inputs.source_sha || '21d3e71c64402bcaf3713517f094f4d10acf9c02df4c76ee0d849904c132f275' }}
+          SOURCE_SHA: ${{ inputs.source_sha || 'b3faa874250697257d9bb6a0943f2d5c4b53205ed763cd144203f8b9e338af09' }}
         run: |
           if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40,64}$ ]]; then
             echo "::error::source_sha must be a full Git commit SHA"
@@ -108,7 +108,7 @@ jobs:
       - name: Download verified artifact
         uses: actions/download-artifact@v4
         with:
-          name: opeclax-cloud-sandbox-preview-${{ inputs.source_sha || '21d3e71c64402bcaf3713517f094f4d10acf9c02df4c76ee0d849904c132f275' }}
+          name: opeclax-cloud-sandbox-preview-${{ inputs.source_sha || 'b3faa874250697257d9bb6a0943f2d5c4b53205ed763cd144203f8b9e338af09' }}
           path: dist/public
 
       - name: Deploy Preview only
